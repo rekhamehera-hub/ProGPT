@@ -1,0 +1,282 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ProGPT</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #101010;
+  color: white;
+  font-family: Arial, sans-serif;
+}
+
+header {
+  padding: 18px;
+  background: #191919;
+  border-bottom: 1px solid #333;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+header h2 {
+  margin: 0;
+  color: #70aaff;
+}
+
+button {
+  cursor: pointer;
+  border: 0;
+  border-radius: 9px;
+  padding: 10px 14px;
+  background: #303030;
+  color: white;
+}
+
+#chat {
+  height: calc(100vh - 145px);
+  overflow-y: auto;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.message {
+  padding: 13px 15px;
+  border-radius: 14px;
+  max-width: 90%;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.user {
+  background: #2459a6;
+  align-self: flex-end;
+}
+
+.bot {
+  background: #262626;
+  align-self: flex-start;
+}
+
+#bottom {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 12px;
+  background: #191919;
+  display: flex;
+  gap: 8px;
+}
+
+#question {
+  flex: 1;
+  min-width: 0;
+  padding: 13px;
+  border: 1px solid #444;
+  border-radius: 10px;
+  background: #292929;
+  color: white;
+  font-size: 16px;
+}
+
+#send {
+  background: #3478df;
+  font-weight: bold;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h2>ProGPT</h2>
+  <button onclick="newChat()">New Chat</button>
+</header>
+
+<div id="chat">
+  <div class="message bot">
+    Hello! I am ProGPT.
+
+    Ask me a question about science, maths,
+    general knowledge or school subjects.
+  </div>
+</div>
+
+<div id="bottom">
+  <input
+    id="question"
+    type="text"
+    placeholder="Ask ProGPT anything..."
+    autocomplete="off"
+  >
+  <button id="send" onclick="sendMessage()">Send</button>
+</div>
+
+<script>
+
+// BUILT-IN KNOWLEDGE
+// These answers are written into ProGPT itself.
+
+const knowledge = [
+  {
+    words: ["respiratory system", "breathing", "lungs"],
+    answer:
+      "The respiratory system helps our body breathe. It takes oxygen from the air and removes carbon dioxide. Its main parts include the nose, windpipe, bronchi and lungs."
+  },
+  {
+    words: ["photosynthesis", "plants make food"],
+    answer:
+      "Photosynthesis is the process by which green plants make their food. They use sunlight, water and carbon dioxide to produce glucose and release oxygen. Chlorophyll helps absorb sunlight."
+  },
+  {
+    words: ["gravity"],
+    answer:
+      "Gravity is a force of attraction between objects. Earth's gravity pulls objects towards its centre. This is why things fall when we drop them."
+  },
+  {
+    words: ["water cycle", "rain cycle"],
+    answer:
+      "The water cycle is the continuous movement of water in nature. Its main stages are evaporation, condensation and precipitation. Water eventually collects in rivers, lakes and oceans."
+  },
+  {
+    words: ["human heart", "heart"],
+    answer:
+      "The heart is a muscular organ that pumps blood throughout the body. Blood carries oxygen and nutrients to different parts of the body."
+  },
+  {
+    words: ["solar system", "planets"],
+    answer:
+      "Our solar system consists of the Sun, eight planets and many other objects. The planets in order are Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus and Neptune."
+  },
+  {
+    words: ["evaporation"],
+    answer:
+      "Evaporation is the process in which a liquid changes into a gas from its surface. For example, water from wet clothes evaporates and the clothes dry."
+  },
+  {
+    words: ["democracy"],
+    answer:
+      "Democracy is a form of government in which people choose their representatives through elections."
+  },
+  {
+    words: ["computer"],
+    answer:
+      "A computer is an electronic device that accepts data, processes it, stores it and produces information."
+  },
+  {
+    words: ["artificial intelligence", "what is ai"],
+    answer:
+      "Artificial Intelligence, or AI, is technology that allows computers to perform tasks that usually require human intelligence, such as understanding language, recognising patterns and solving certain problems."
+  }
+];
+
+function getAnswer(question) {
+  const q = question.toLowerCase().trim();
+
+  if (/^(hi|hello|hey|hii)\b/.test(q)) {
+    return "Hello! Welcome to ProGPT. What would you like to learn today?";
+  }
+
+  if (q.includes("who are you")) {
+    return "I am ProGPT, a simple built-in knowledge assistant. I answer using information programmed into my system.";
+  }
+
+  if (q.includes("how are you")) {
+    return "I am ready to help! What would you like to ask?";
+  }
+
+  if (q.includes("thank")) {
+    return "You're welcome! Feel free to ask another question.";
+  }
+
+  // Match built-in knowledge
+  for (const item of knowledge) {
+    if (item.words.some(word => q.includes(word))) {
+      return item.answer;
+    }
+  }
+
+  // Simple arithmetic
+  const math = q.match(
+    /(-?\d+(?:\.\d+)?)\s*([+\-×x*/])\s*(-?\d+(?:\.\d+)?)/
+  );
+
+  if (math) {
+    const a = Number(math[1]);
+    const b = Number(math[3]);
+    const op = math[2];
+
+    if (op === "+") return "Answer: " + (a + b);
+    if (op === "-") return "Answer: " + (a - b);
+    if (op === "×" || op === "x") return "Answer: " + (a * b);
+
+    if (op === "*") return "Answer: " + (a * b);
+
+    if (op === "/") {
+      if (b === 0) return "Division by zero is not possible.";
+      return "Answer: " + (a / b);
+    }
+  }
+
+  return "I don't have enough built-in knowledge to answer that question accurately yet. I don't want to make up an answer. We can add this topic to ProGPT's knowledge.";
+}
+
+function addMessage(text, type) {
+  const chat = document.getElementById("chat");
+  const bubble = document.createElement("div");
+
+  bubble.className = "message " + type;
+  bubble.textContent = text;
+
+  chat.appendChild(bubble);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function sendMessage() {
+  const input = document.getElementById("question");
+  const question = input.value.trim();
+
+  if (!question) return;
+
+  addMessage(question, "user");
+  input.value = "";
+
+  const answer = getAnswer(question);
+  addMessage(answer, "bot");
+}
+
+function newChat() {
+  const chat = document.getElementById("chat");
+
+  chat.innerHTML = "";
+
+  addMessage(
+    "New chat started! Hello, I am ProGPT. Ask me something.",
+    "bot"
+  );
+}
+
+document.getElementById("question").addEventListener(
+  "keydown",
+  function(event) {
+    if (event.key === "Enter") {
+      sendMessage();
+    }
+  }
+);
+
+</script>
+
+</body>
+</html>
