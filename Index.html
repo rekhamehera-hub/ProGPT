@@ -1,0 +1,620 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#212121">
+<title>ProGPT</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#212121;color:#f5f5f5;
+ font-family:Arial,Helvetica,sans-serif;
+}
+button,input,textarea{font:inherit}
+button{cursor:pointer}
+#app{height:100dvh;display:flex;overflow:hidden}
+
+/* SIDEBAR */
+#sidebar{
+ width:280px;background:#171717;padding:15px;
+ display:flex;flex-direction:column;flex-shrink:0;
+ transition:transform .25s;z-index:5;
+}
+.sideTop{display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:21px;font-weight:bold;color:white}
+.iconBtn{
+ background:transparent;border:0;color:#eee;
+ padding:10px;border-radius:10px;font-size:21px;
+}
+.iconBtn:hover,.sideBtn:hover{background:#303030}
+.sideBtn{
+ width:100%;padding:12px;border:0;background:transparent;
+ color:#eee;text-align:left;border-radius:10px;margin-top:7px;
+}
+.sideLabel{font-size:12px;color:#999;margin:25px 8px 8px}
+#history{overflow:auto;flex:1}
+.historyItem{
+ display:flex;align-items:center;gap:5px;
+ margin:3px 0;border-radius:9px;
+}
+.historyOpen{
+ flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;
+ white-space:nowrap;background:transparent;color:#eee;
+ border:0;text-align:left;padding:11px;font-size:13px;
+}
+.historyDelete{
+ background:transparent;color:#999;border:0;padding:8px;
+}
+#profileButton{
+ border:0;background:#303030;color:white;
+ padding:12px;border-radius:12px;text-align:left;
+}
+
+/* MAIN CHAT */
+#main{flex:1;min-width:0;display:flex;flex-direction:column}
+#topbar{
+ height:58px;display:flex;align-items:center;
+ padding:0 12px;gap:10px;
+}
+#topbar h3{font-size:17px;font-weight:600}
+#chat{
+ flex:1;overflow-y:auto;padding:20px 16px 30px;
+ scroll-behavior:smooth;
+}
+#welcome{
+ max-width:650px;margin:13vh auto 30px;text-align:center;
+}
+#welcome h1{font-size:30px;font-weight:600}
+#welcome p{color:#aaa;line-height:1.6}
+#messages{
+ max-width:760px;margin:auto;
+ display:flex;flex-direction:column;gap:23px;
+}
+.message{
+ display:flex;gap:12px;align-items:flex-start;
+ line-height:1.65;white-space:pre-wrap;
+ overflow-wrap:anywhere;
+}
+.message.user{justify-content:flex-end}
+.bubble{
+ max-width:85%;padding:12px 16px;border-radius:19px;
+}
+.user .bubble{background:#303030}
+.bot .bubble{background:transparent;padding-left:0}
+.avatar{
+ width:30px;height:30px;flex-shrink:0;
+ display:flex;align-items:center;justify-content:center;
+ border-radius:50%;background:#444;font-size:13px;
+}
+.bot .avatar{background:#315d91}
+
+/* SUGGESTIONS */
+#suggestions{
+ max-width:700px;margin:20px auto;
+ display:grid;grid-template-columns:1fr 1fr;gap:10px;
+}
+.suggestion{
+ background:#292929;border:1px solid #414141;
+ color:#eee;padding:14px;border-radius:15px;
+ text-align:left;font-size:13px;
+}
+.suggestion:hover{background:#363636}
+
+/* INPUT */
+#bottom{
+ padding:10px 15px 17px;
+}
+#composer{
+ max-width:760px;margin:auto;
+ display:flex;align-items:flex-end;gap:8px;
+ background:#303030;border:1px solid #454545;
+ padding:9px 10px;border-radius:27px;
+}
+#prompt{
+ flex:1;min-width:0;max-height:150px;resize:none;
+ border:0;outline:0;background:transparent;color:white;
+ padding:10px 5px;font-size:16px;
+}
+#prompt::placeholder{color:#aaa}
+.roundBtn{
+ width:42px;height:42px;border:0;border-radius:50%;
+ display:flex;align-items:center;justify-content:center;
+ background:transparent;color:white;flex-shrink:0;
+}
+#micButton svg{width:23px;height:23px}
+#micButton.listening{background:#a83b3b}
+#sendButton{background:white;color:#171717}
+#sendButton svg{width:20px;height:20px}
+#footnote{
+ text-align:center;color:#888;font-size:11px;
+ margin:9px 0 0;
+}
+
+/* OVERLAY AND SETTINGS */
+#overlay{
+ display:none;position:fixed;inset:0;
+ background:#0009;z-index:4;
+}
+#overlay.show{display:block}
+.modal{
+ display:none;position:fixed;z-index:10;
+ inset:0;align-items:center;justify-content:center;
+ background:#0009;padding:18px;
+}
+.modal.show{display:flex}
+.modalBox{
+ width:100%;max-width:420px;background:#252525;
+ border:1px solid #444;border-radius:18px;padding:20px;
+}
+.modalBox h2{margin-top:0}
+.modalBox input,.modalBox select{
+ width:100%;padding:12px;margin:7px 0 15px;
+ background:#171717;color:white;border:1px solid #555;
+ border-radius:9px;
+}
+.primary{
+ background:white;color:#111;border:0;
+ border-radius:10px;padding:12px 16px;
+}
+.secondary{
+ background:#444;color:white;border:0;
+ border-radius:10px;padding:12px 16px;
+}
+.modalActions{display:flex;gap:8px;justify-content:flex-end}
+#toast{
+ position:fixed;bottom:90px;left:50%;
+ transform:translateX(-50%);
+ background:#444;color:white;padding:11px 17px;
+ border-radius:20px;display:none;z-index:20;
+ font-size:13px;
+}
+
+@media(max-width:650px){
+ #sidebar{
+  position:fixed;inset:0 auto 0 0;
+  height:100dvh;transform:translateX(-105%);
+ }
+ #sidebar.open{transform:translateX(0)}
+ #welcome h1{font-size:25px}
+ #welcome{margin-top:10vh}
+ #suggestions{grid-template-columns:1fr}
+ .bubble{max-width:90%}
+}
+</style>
+</head>
+
+<body>
+<div id="app">
+
+<aside id="sidebar">
+ <div class="sideTop">
+  <div class="logo">✦ ProGPT</div>
+  <button class="iconBtn" onclick="closeSidebar()">✕</button>
+ </div>
+
+ <button class="sideBtn" onclick="newChat()">＋ New chat</button>
+ <button class="sideBtn" onclick="searchChats()">⌕ Search chats</button>
+ <button class="sideBtn" onclick="showStudyHelp()">📚 Study with ProGPT</button>
+
+ <div class="sideLabel">YOUR CHATS</div>
+ <div id="history"></div>
+
+ <button id="profileButton" onclick="openSettings()">◉ Personalisation & Settings</button>
+</aside>
+
+<div id="overlay" onclick="closeSidebar()"></div>
+
+<main id="main">
+ <div id="topbar">
+  <button class="iconBtn" onclick="openSidebar()" aria-label="Open menu">☰</button>
+  <h3>ProGPT</h3>
+  <div style="flex:1"></div>
+  <button class="iconBtn" onclick="newChat()" aria-label="New chat">＋</button>
+ </div>
+
+ <section id="chat">
+  <div id="welcome">
+   <h1>What can I help you with?</h1>
+   <p>Your learning and creativity assistant.<br>
+   Ask a question, practise a topic or start a revision session.</p>
+
+   <div id="suggestions">
+    <button class="suggestion" onclick="useSuggestion('Teach me Class 7 NCERT Mathematics step by step.')">📐 Learn Mathematics</button>
+    <button class="suggestion" onclick="useSuggestion('Teach me Class 7 NCERT Science.')">🔬 Learn Science</button>
+    <button class="suggestion" onclick="useSuggestion('Make a 10-minute revision session for me.')">⏱ 10-minute revision</button>
+    <button class="suggestion" onclick="useSuggestion('Create a Class 7 practice test with answers at the end.')">📝 Create a practice test</button>
+    <button class="suggestion" onclick="useSuggestion('Teach me Sanskrit from the basics.')">📖 Learn Sanskrit</button>
+    <button class="suggestion" onclick="useSuggestion('Teach me basic Python coding.')">💻 Learn coding</button>
+   </div>
+  </div>
+
+  <div id="messages"></div>
+ </section>
+
+ <div id="bottom">
+  <div id="composer">
+   <button class="roundBtn" onclick="showStudyHelp()" aria-label="Study tools">＋</button>
+
+   <textarea id="prompt" rows="1"
+    placeholder="Message ProGPT..."
+    aria-label="Message ProGPT"></textarea>
+
+   <button class="roundBtn" id="micButton"
+    onclick="startVoice()" aria-label="Voice input">
+    <svg viewBox="0 0 24 24" fill="none"
+     stroke="currentColor" stroke-width="2"
+     stroke-linecap="round" stroke-linejoin="round">
+     <rect x="9" y="2" width="6" height="13" rx="3"></rect>
+     <path d="M5 10v2a7 7 0 0 0 14 0v-2"></path>
+     <path d="M12 19v3M8 22h8"></path>
+    </svg>
+   </button>
+
+   <button class="roundBtn" id="sendButton"
+    onclick="sendMessage()" aria-label="Send message">
+    <svg viewBox="0 0 24 24" fill="none"
+     stroke="currentColor" stroke-width="2.5"
+     stroke-linecap="round" stroke-linejoin="round">
+     <path d="M12 19V5M5 12l7-7 7 7"></path>
+    </svg>
+   </button>
+  </div>
+  <div id="footnote">ProGPT can make mistakes. Check important information.</div>
+ </div>
+</main>
+</div>
+
+<div class="modal" id="settingsModal">
+ <div class="modalBox">
+  <h2>Personalisation</h2>
+  <label>Your name</label>
+  <input id="nameInput" placeholder="Your name">
+  <label>Your school class</label>
+  <select id="classInput">
+   <option value="7">Class 7</option>
+   <option value="8">Class 8</option>
+   <option value="9">Class 9</option>
+   <option value="10">Class 10</option>
+  </select>
+  <label>Your favourite subject</label>
+  <select id="subjectInput">
+   <option>Mathematics</option>
+   <option>Science</option>
+   <option>English</option>
+   <option>Hindi</option>
+   <option>Sanskrit</option>
+   <option>Social Science</option>
+   <option>Coding</option>
+  </select>
+  <div class="modalActions">
+   <button class="secondary" onclick="closeSettings()">Cancel</button>
+   <button class="primary" onclick="saveSettings()">Save</button>
+  </div>
+  <p style="font-size:12px;color:#aaa">
+   Your settings are saved on this device.
+  </p>
+ </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* PROGPT LOCAL CHAT APPLICATION
+   This version does not connect to an online AI model.
+*/
+
+const $=id=>document.getElementById(id);
+
+let profile=JSON.parse(localStorage.getItem("proProfile")||
+ '{"name":"Student","class":"7","subject":"Mathematics"}');
+
+let chats=JSON.parse(localStorage.getItem("proChats")||"[]");
+let currentId=null;
+let currentMessages=[];
+let recognition=null;
+
+function store(){
+ localStorage.setItem("proProfile",JSON.stringify(profile));
+ localStorage.setItem("proChats",JSON.stringify(chats));
+}
+
+function toast(message){
+ $("toast").textContent=message;
+ $("toast").style.display="block";
+ setTimeout(()=>$("toast").style.display="none",2500);
+}
+
+function openSidebar(){
+ $("sidebar").classList.add("open");
+ $("overlay").classList.add("show");
+}
+function closeSidebar(){
+ $("sidebar").classList.remove("open");
+ $("overlay").classList.remove("show");
+}
+
+function newChat(){
+ currentId=Date.now().toString();
+ currentMessages=[];
+ $("messages").innerHTML="";
+ $("welcome").style.display="block";
+ $("prompt").value="";
+ closeSidebar();
+}
+
+function addMessage(text,who){
+ $("welcome").style.display="none";
+
+ const row=document.createElement("div");
+ row.className="message "+who;
+
+ const avatar=document.createElement("div");
+ avatar.className="avatar";
+ avatar.textContent=who==="user"?"You":"✦";
+
+ const bubble=document.createElement("div");
+ bubble.className="bubble";
+ bubble.textContent=text;
+
+ if(who==="user"){
+  row.appendChild(bubble);
+  row.appendChild(avatar);
+ }else{
+  row.appendChild(avatar);
+  row.appendChild(bubble);
+ }
+ $("messages").appendChild(row);
+ $("chat").scrollTop=$("chat").scrollHeight;
+}
+
+function saveChat(){
+ if(!currentMessages.length)return;
+ if(!currentId)currentId=Date.now().toString();
+
+ let found=chats.find(c=>c.id===currentId);
+ let title=currentMessages.find(m=>m.who==="user")?.text||"New chat";
+ title=title.slice(0,35);
+
+ if(found){
+  found.messages=currentMessages;
+  found.title=title;
+ }else{
+  chats.unshift({
+   id:currentId,
+   title,
+   messages:currentMessages
+  });
+ }
+ store();
+ renderHistory();
+}
+
+function renderHistory(){
+ $("history").innerHTML="";
+ chats.forEach(c=>{
+  const row=document.createElement("div");
+  row.className="historyItem";
+
+  const open=document.createElement("button");
+  open.className="historyOpen";
+  open.textContent=c.title;
+  open.onclick=()=>loadChat(c.id);
+
+  const del=document.createElement("button");
+  del.className="historyDelete";
+  del.textContent="×";
+  del.title="Delete chat";
+  del.onclick=()=>{
+   chats=chats.filter(x=>x.id!==c.id);
+   store();
+   renderHistory();
+   if(currentId===c.id)newChat();
+  };
+
+  row.append(open,del);
+  $("history").appendChild(row);
+ });
+}
+
+function loadChat(id){
+ const c=chats.find(x=>x.id===id);
+ if(!c)return;
+ currentId=id;
+ currentMessages=c.messages||[];
+ $("messages").innerHTML="";
+ $("welcome").style.display="none";
+ currentMessages.forEach(m=>addMessage(m.text,m.who));
+ closeSidebar();
+}
+
+function useSuggestion(text){
+ $("prompt").value=text;
+ sendMessage();
+}
+
+function sendMessage(){
+ const input=$("prompt");
+ const text=input.value.trim();
+ if(!text)return;
+
+ input.value="";
+ input.style.height="auto";
+
+ currentMessages.push({who:"user",text});
+ addMessage(text,"user");
+
+ const answer=makeReply(text);
+ currentMessages.push({who:"bot",text:answer});
+ addMessage(answer,"bot");
+
+ saveChat();
+}
+
+/* BUILT-IN STARTER RESPONSES */
+
+function makeReply(question){
+ const q=question.toLowerCase();
+
+ if(/^(hi|hello|hey|namaste)\b/.test(q)){
+  return "Hello, "+profile.name+"! Welcome back. What would you like to learn today?";
+ }
+
+ if(q.includes("10-minute")||q.includes("ten-minute")){
+  return "Let's begin a 10-minute revision session!\n\n1. Choose one chapter.\n2. Spend 3 minutes recalling the main ideas.\n3. Spend 4 minutes solving questions.\n4. Spend 2 minutes checking mistakes.\n5. Spend 1 minute summarising what you learned.\n\nTell me your subject and chapter, and I can help prepare the revision questions.";
+ }
+
+ if(q.includes("practice test")||q.includes("question paper")||q.includes("quiz")){
+  return "I can help create a practice test. Please tell me your class, subject and chapter. I can prepare questions first and put the answer key at the end.";
+ }
+
+ if(q.includes("calorie")||q.includes("calories")){
+  return "I can explain food groups, nutrients and balanced nutrition for learning. I don't provide calorie targets or restrictive diet plans.";
+ }
+
+ if(q.includes("remember")){
+  return "You can save your class and favourite subject in Personalisation. Chat history is saved on this device. Avoid saving passwords, addresses or private information.";
+ }
+
+ if(q.includes("my name")){
+  return "Your saved name is "+profile.name+".";
+ }
+
+ if(q.includes("my class")){
+  return "Your saved class is "+profile.class+".";
+ }
+
+ if(q.includes("coding")||q.includes("python")||q.includes("html")){
+  return "I can introduce basic coding concepts.\n\nHTML creates webpage structure.\nCSS styles webpages.\nJavaScript adds interactions.\nPython is a beginner-friendly programming language.\n\nTell me which one you want to learn, and I can give you a beginner exercise.";
+ }
+
+ if(q.includes("science")||q.includes("math")||q.includes("mathematics")||
+    q.includes("ncert")||q.includes("sanskrit")||
+    q.includes("english")||q.includes("hindi")||
+    q.includes("social science")||q.includes("history")||
+    q.includes("geography")||q.includes("civics")){
+  return "Let's study this using your NCERT class level: Class "+profile.class+".\n\nPlease tell me the exact chapter or question. I can help explain concepts, make revision notes and prepare practice questions.\n\nNote: this version has not yet been connected to a complete NCERT textbook library or an AI model.";
+ }
+
+ const math=q.match(/(-?\d+(?:\.\d+)?)\s*([+*/-])\s*(-?\d+(?:\.\d+)?)/);
+ if(math){
+  const a=Number(math[1]),b=Number(math[3]),op=math[2];
+  if(op==="+")return "Let's calculate:\n"+a+" + "+b+" = "+(a+b);
+  if(op==="-")return "Let's calculate:\n"+a+" − "+b+" = "+(a-b);
+  if(op==="*")return "Let's calculate:\n"+a+" × "+b+" = "+(a*b);
+  if(op==="/")return b===0?"Division by zero is not possible.":"Let's calculate:\n"+a+" ÷ "+b+" = "+(a/b);
+ }
+
+ return "Thanks for your question! I'm currently running in offline starter mode, so I don't have full AI reasoning or live internet knowledge yet.\n\nTry asking me for a study plan, a revision structure, a practice test, or a basic calculation.";
+}
+
+function searchChats(){
+ const term=prompt("Search your previous chats:");
+ if(!term)return;
+ const matches=chats.filter(c=>
+  c.title.toLowerCase().includes(term.toLowerCase())||
+  c.messages.some(m=>m.text.toLowerCase().includes(term.toLowerCase()))
+ );
+ if(!matches.length){
+  toast("No matching chats found.");
+  return;
+ }
+ renderHistory();
+ openSidebar();
+ toast(matches.length+" matching chat(s) found. See your chat history.");
+}
+
+/* STUDY HELP */
+
+function showStudyHelp(){
+ const text="What would you like to do?\n\nYou can type:\n• Teach me a Class 7 NCERT chapter.\n• Make a Maths practice test.\n• Explain a Science topic.\n• Teach me Sanskrit grammar.\n• Make a 10-minute revision plan.\n• Teach me basic coding.\n\nTell me your class, subject and chapter.";
+ addMessage(text,"bot");
+ currentMessages.push({who:"bot",text});
+ saveChat();
+ closeSidebar();
+}
+
+/* PERSONALISATION */
+
+function openSettings(){
+ $("nameInput").value=profile.name;
+ $("classInput").value=profile.class;
+ $("subjectInput").value=profile.subject;
+ $("settingsModal").classList.add("show");
+ closeSidebar();
+}
+function closeSettings(){
+ $("settingsModal").classList.remove("show");
+}
+function saveSettings(){
+ profile.name=$("nameInput").value.trim()||"Student";
+ profile.class=$("classInput").value;
+ profile.subject=$("subjectInput").value;
+ store();
+ closeSettings();
+ toast("Your settings have been saved.");
+}
+
+/* VOICE INPUT: MICROPHONE SHAPE */
+
+function startVoice(){
+ const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+
+ if(!Speech){
+  toast("Voice input is not supported in this browser.");
+  return;
+ }
+
+ if(recognition){
+  recognition.stop();
+  recognition=null;
+  $("micButton").classList.remove("listening");
+  return;
+ }
+
+ recognition=new Speech();
+ recognition.lang="en-IN";
+ recognition.interimResults=false;
+ recognition.continuous=false;
+
+ $("micButton").classList.add("listening");
+
+ recognition.onresult=e=>{
+  $("prompt").value=e.results[0][0].transcript;
+  $("prompt").focus();
+ };
+
+ recognition.onerror=()=>{
+  toast("Voice input could not start. Check microphone permission.");
+ };
+
+ recognition.onend=()=>{
+  recognition=null;
+  $("micButton").classList.remove("listening");
+ };
+
+ recognition.start();
+}
+
+/* INPUT BEHAVIOUR */
+
+$("prompt").addEventListener("keydown",e=>{
+ if(e.key==="Enter"&&!e.shiftKey){
+  e.preventDefault();
+  sendMessage();
+ }
+});
+
+$("prompt").addEventListener("input",()=>{
+ $("prompt").style.height="auto";
+ $("prompt").style.height=Math.min($("prompt").scrollHeight,150)+"px";
+});
+
+/* START */
+
+renderHistory();
+</script>
+</body>
+</html>
